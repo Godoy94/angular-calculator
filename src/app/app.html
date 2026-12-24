@@ -1,0 +1,155 @@
+<div class="page">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">Angular 22</span>
+      <div>
+        <h1>Calculadora Científica</h1>
+        <p class="tagline">Padrão, científica, memória e histórico persistente</p>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="mode-switch" role="group" aria-label="Modo da calculadora">
+        <button
+          type="button"
+          [class.active]="calc.mode() === 'standard'"
+          (click)="calc.setMode('standard')"
+        >
+          Padrão
+        </button>
+        <button
+          type="button"
+          [class.active]="calc.mode() === 'scientific'"
+          (click)="calc.setMode('scientific')"
+        >
+          Científica
+        </button>
+      </div>
+
+      @if (calc.mode() === 'scientific') {
+        <button
+          type="button"
+          class="pill-btn"
+          (click)="calc.toggleAngleUnit()"
+          [attr.aria-label]="'Unidade angular atual: ' + calc.angleUnit()"
+        >
+          {{ calc.angleUnit() }}
+        </button>
+      }
+
+      <button
+        type="button"
+        class="pill-btn"
+        (click)="calc.toggleTheme()"
+        [attr.aria-label]="calc.theme() === 'dark' ? 'Alternar para tema claro' : 'Alternar para tema escuro'"
+      >
+        {{ calc.theme() === 'dark' ? '☀️ Claro' : '🌙 Escuro' }}
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="calculator-card" aria-label="Calculadora">
+      <div class="display-box">
+        <div class="display-meta">
+          <div class="badges">
+            <span class="chip">{{ calc.mode() === 'scientific' ? 'Científica' : 'Padrão' }}</span>
+            @if (calc.mode() === 'scientific') {
+              <span class="chip">{{ calc.angleUnit() }}</span>
+            }
+            @if (calc.hasMemory()) {
+              <span class="chip chip-memory" title="Valor salvo na memória">M = {{ calc.memory() }}</span>
+            }
+          </div>
+          <button
+            type="button"
+            class="copy-btn"
+            (click)="copyDisplay()"
+            aria-label="Copiar valor do visor"
+          >
+            {{ copied() ? 'Copiado!' : 'Copiar' }}
+          </button>
+        </div>
+
+        <div class="previous-expression" aria-live="polite">
+          {{ calc.lastExpression() || '\u00A0' }}
+        </div>
+
+        <output class="main-display" data-testid="calculator-display" aria-live="assertive">
+          {{ calc.displayValue() }}
+        </output>
+
+        <div class="preview-line" [class.has-error]="calc.error()">
+          @if (calc.error()) {
+            <span role="alert">{{ calc.error() }}</span>
+          } @else {
+            <span>{{ calc.livePreview() || '\u00A0' }}</span>
+          }
+        </div>
+      </div>
+
+      <div class="memory-row" role="group" aria-label="Operações de memória">
+        <button type="button" class="mem-btn" (click)="calc.memoryClear()" [disabled]="!calc.hasMemory()" title="Limpar memória">MC</button>
+        <button type="button" class="mem-btn" (click)="calc.memoryRecall()" [disabled]="!calc.hasMemory()" title="Recuperar memória">MR</button>
+        <button type="button" class="mem-btn" (click)="calc.memoryAdd()" title="Somar à memória">M+</button>
+        <button type="button" class="mem-btn" (click)="calc.memorySubtract()" title="Subtrair da memória">M−</button>
+        <button type="button" class="mem-btn" (click)="calc.memoryStore()" title="Salvar na memória">MS</button>
+      </div>
+
+      @if (calc.mode() === 'scientific') {
+        <div class="sci-grid" role="group" aria-label="Funções científicas">
+          <button type="button" class="key key-sci" (click)="calc.appendFunction('sin')">sin</button>
+          <button type="button" class="key key-sci" (click)="calc.appendFunction('cos')">cos</button>
+          <button type="button" class="key key-sci" (click)="calc.appendFunction('tan')">tan</button>
+          <button type="button" class="key key-sci" (click)="calc.appendFunction('log')">log</button>
+          <button type="button" class="key key-sci" (click)="calc.appendFunction('ln')">ln</button>
+
+          <button type="button" class="key key-sci" (click)="calc.appendValue('(')">(</button>
+          <button type="button" class="key key-sci" (click)="calc.appendValue(')')">)</button>
+          <button type="button" class="key key-sci" (click)="calc.appendFunction('sqrt')">√x</button>
+          <button type="button" class="key key-sci" (click)="calc.applySquare()">x²</button>
+          <button type="button" class="key key-sci" (click)="calc.appendValue('^')">xʸ</button>
+
+          <button type="button" class="key key-sci" (click)="calc.appendValue('π')">π</button>
+          <button type="button" class="key key-sci" (click)="calc.appendValue('e')">e</button>
+          <button type="button" class="key key-sci" (click)="calc.appendValue('!')">n!</button>
+          <button type="button" class="key key-sci" (click)="calc.applyReciprocal()">1/x</button>
+          <button type="button" class="key key-sci" (click)="calc.appendFunction('abs')">|x|</button>
+        </div>
+      }
+
+      <div class="pad-grid" role="group" aria-label="Teclado numérico e operações">
+        <button type="button" class="key key-danger" (click)="calc.clearAll()" aria-label="Limpar tudo">C</button>
+        <button type="button" class="key key-util" (click)="calc.clearEntry()" aria-label="Limpar entrada">CE</button>
+        <button type="button" class="key key-util" (click)="calc.backspace()" aria-label="Apagar último caractere">⌫</button>
+        <button type="button" class="key key-op" (click)="calc.appendValue('÷')" aria-label="Dividir">÷</button>
+
+        <button type="button" class="key" (click)="calc.appendValue('7')">7</button>
+        <button type="button" class="key" (click)="calc.appendValue('8')">8</button>
+        <button type="button" class="key" (click)="calc.appendValue('9')">9</button>
+        <button type="button" class="key key-op" (click)="calc.appendValue('×')" aria-label="Multiplicar">×</button>
+
+        <button type="button" class="key" (click)="calc.appendValue('4')">4</button>
+        <button type="button" class="key" (click)="calc.appendValue('5')">5</button>
+        <button type="button" class="key" (click)="calc.appendValue('6')">6</button>
+        <button type="button" class="key key-op" (click)="calc.appendValue('−')" aria-label="Subtrair">−</button>
+
+        <button type="button" class="key" (click)="calc.appendValue('1')">1</button>
+        <button type="button" class="key" (click)="calc.appendValue('2')">2</button>
+        <button type="button" class="key" (click)="calc.appendValue('3')">3</button>
+        <button type="button" class="key key-op" (click)="calc.appendValue('+')" aria-label="Somar">+</button>
+
+        <button type="button" class="key key-util" (click)="calc.toggleSign()" aria-label="Inverter sinal">+/−</button>
+        <button type="button" class="key" (click)="calc.appendValue('0')">0</button>
+        <button type="button" class="key" (click)="calc.appendValue('.')" aria-label="Ponto decimal">,</button>
+        <button type="button" class="key key-equals" (click)="calc.evaluate()" aria-label="Calcular resultado">=</button>
+      </div>
+
+      <footer class="shortcuts-hint">
+        <span>Atalhos: <kbd>0-9</kbd> <kbd>+ − * /</kbd> <kbd>( )</kbd> <kbd>Enter</kbd> <kbd>Backspace</kbd> <kbd>Esc</kbd></span>
+      </footer>
+    </section>
+
+    <app-history-panel />
+  </main>
+</div>
